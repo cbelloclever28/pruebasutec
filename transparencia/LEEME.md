@@ -30,7 +30,9 @@ Todo se hace en la planilla **Transparencia Activa UTEC - Control**. No la compa
 | Config | Nombre de la ronda, fecha límite y correo que recibe los avisos. |
 
 - **Varias áreas en un artículo:** separalas con `;`. Con `una` alcanza la entrega de cualquiera; con `todas` tienen que entregar todas.
-- **Nueva actualización:** cambiá el nombre de la **Ronda** en Config. Todo vuelve a Pendiente y lo anterior queda guardado.
+- **Qué se muestra como «En la web»:** los artículos con algo en **Publicado hoy** o **Enlace actual** (hoja Artículos). Si además hay algo en **Qué falta**, aparece como «Incompleto» y se le pide al área.
+- **Al publicar algo nuevo:** marcá la entrega como `Publicado`, completá **Publicado hoy** y **Enlace actual**, y borrá **Qué falta** si ya se resolvió.
+- **Nueva actualización:** cambiá el nombre de la **Ronda** en Config. Se vuelve a pedir lo que no figure como publicado y lo anterior queda guardado.
 - **Enlace directo por área:** entrá al área y usá «Copiar enlace de esta área».
 
 No cambies el nombre de las hojas ni el orden de las columnas.

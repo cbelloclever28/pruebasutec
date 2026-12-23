@@ -32,7 +32,12 @@ h2{font-size:22px}
 .fila .n{flex:none;width:52px;color:var(--purple);font-weight:600;font-variant-numeric:tabular-nums}
 .cuenta{color:var(--muted);font-size:14px;white-space:nowrap}
 .estado{flex:none;font-size:14px;font-weight:600;padding:2px 10px;border-radius:6px;border:1px solid}
-.Pendiente{color:var(--muted)}.Recibido{color:var(--deep)}.Corregir{color:var(--orange)}.Publicado{color:var(--green)}
+.Pendiente,.Incompleto{color:var(--orange)}.Recibido{color:var(--deep)}.Corregir{color:var(--orange)}.Publicado{color:var(--green)}
+.grupo{font-size:17px;margin-top:32px;color:var(--ink)}
+.grupo+.sub{font-size:15px}
+.grupo~.lista{margin-top:12px}
+.ver{padding:0 8px 14px 76px;margin-top:-8px;font-size:15px}
+.sec{background:#fff;border:1px solid var(--purple);color:var(--purple);border-radius:8px;padding:10px 20px;font-weight:600;cursor:pointer;margin-top:18px}
 .barra{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:20px}
 .link{background:none;border:0;padding:4px 0;color:var(--deep);text-decoration:underline;cursor:pointer}
 .det{padding:4px 8px 28px 76px}
@@ -61,7 +66,7 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
 .enviar{background:var(--purple);color:#fff;border:0;border-radius:8px;padding:12px 24px;font-weight:600;cursor:pointer}
 .enviar:hover{background:#3E1D5B}.enviar:disabled{opacity:.6;cursor:wait}
 .error{color:#a3210f;font-weight:500;margin-bottom:12px}
-@media(max-width:600px){.det{padding-left:0;padding-right:0}.dos{grid-template-columns:1fr}.fila{flex-wrap:wrap;gap:4px 12px;padding:14px 0}.fila .n{width:44px}.fila .t{flex:1 1 60%}.fila .estado,.fila .cuenta{margin-left:56px}.areas .cuenta{margin-left:0}form{padding:16px}}
+@media(max-width:600px){.ver{padding-left:56px;padding-right:0}.det{padding-left:0;padding-right:0}.dos{grid-template-columns:1fr}.fila{flex-wrap:wrap;gap:4px 12px;padding:14px 0}.fila .n{width:44px}.fila .t{flex:1 1 60%}.fila .estado,.fila .cuenta{margin-left:56px}.areas .cuenta{margin-left:0}form{padding:16px}}
 </style>
 </head>
 <body>
@@ -73,7 +78,7 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
 
 <script>
 (function () {
-  var D, area = null, abierto = null, exito = null, enviando = false;
+  var D, area = null, abierto = null, actualizar = false, exito = null, enviando = false;
   var app = document.getElementById('app');
   var TODAS = 'Todos los artículos', SIN = 'Sin asignar';
 
@@ -103,8 +108,13 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
   function deArea(x) { return x === TODAS ? D.articulos : D.articulos.filter(function (a) { return a.areas.indexOf(x) >= 0; }); }
   function estado(a, x) { return a.todas && x !== TODAS ? a.porArea[x] : a.estado; }
   function resumen(x) {
-    var l = deArea(x), n = l.filter(function (a) { var s = estado(a, x); return s === 'Recibido' || s === 'Publicado'; }).length;
-    return n + ' de ' + l.length + (l.length === 1 ? ' entregado' : ' entregados');
+    var l = deArea(x), n = l.filter(function (a) { return falta(a, x); }).length;
+    return n ? 'Falta' + (n === 1 ? '' : 'n') + ' ' + n + ' de ' + l.length : 'Todo al día';
+  }
+  function falta(a, x) { return ['Pendiente', 'Incompleto', 'Corregir'].indexOf(estado(a, x)) >= 0; }
+  function nombreEstado(s) { return s === 'Publicado' ? 'En la web' : s; }
+  function grupo(titulo, texto, l) {
+    return l.length ? [h('h3', { className: 'grupo' }, titulo), h('p', { className: 'sub' }, texto), h('ul', { className: 'lista' }, l.map(item))] : [];
   }
 
   function pintar() {
@@ -134,9 +144,12 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
     } }, 'Copiar enlace de esta área');
     return [
       h('div', { className: 'barra' }, h('button', { className: 'link', type: 'button', onclick: function () { ir(null); } }, 'Cambiar de área'), copiar),
-      h('h2', {}, area), h('p', { className: 'sub' }, D.ronda + ': ' + resumen(area)),
-      h('ul', { className: 'lista' }, deArea(area).map(item))
-    ];
+      h('h2', {}, area), h('p', { className: 'sub' }, D.ronda + ': ' + resumen(area).toLowerCase())
+    ].concat(
+      grupo('Falta entregar', 'Esto es lo que necesitamos.', deArea(area).filter(function (a) { return falta(a, area); })),
+      grupo('Entregado, en revisión', 'No tenés que hacer nada más por ahora.', deArea(area).filter(function (a) { return estado(a, area) === 'Recibido'; })),
+      grupo('Ya está en la web', 'No hace falta volver a cargarlo. Si algo cambió, podés actualizarlo.', deArea(area).filter(function (a) { return estado(a, area) === 'Publicado'; }))
+    );
   }
 
   function item(a) {
@@ -144,13 +157,14 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
     return h('li', { id: 'a' + a.num },
       h('button', { className: 'fila', type: 'button', 'aria-expanded': String(es), onclick: function () {
         if (enviando) return;
-        abierto = es ? null : a.num; exito = null; pintar();
+        abierto = es ? null : a.num; actualizar = false; exito = null; pintar();
         var b = document.getElementById('a' + a.num).querySelector('button'); b.focus({ preventScroll: true });
         b.scrollIntoView({ block: 'nearest' });
       } },
         h('span', { className: 'n' }, a.num),
         h('span', { className: 't' }, a.titulo, area === TODAS && h('small', {}, a.areas.join(a.todas ? ' y ' : ' o ') || 'Sin área asignada')),
-        h('span', { className: 'estado ' + s }, s)),
+        h('span', { className: 'estado ' + s }, nombreEstado(s))),
+      !es && a.enlace && h('p', { className: 'ver' }, 'Publicado: ', h('a', { href: a.enlace, rel: 'noopener' }, a.hoy || 'ver en la web')),
       es && detalle(a));
   }
 
@@ -166,12 +180,16 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
         ? 'También tiene que entregar su parte: ' + otras.join(', ') + '.'
         : 'Responsabilidad compartida con ' + otras.join(', ') + '. Alcanza con que entregue una de las áreas: coordinen antes.'),
       a.entregas.length > 0 && [h('h3', {}, 'Entregas de esta ronda'), h('ul', { className: 'prev' }, a.entregas.map(function (e) {
-        return h('li', {}, h('strong', {}, e.estado), ' · ' + fecha(e.fecha) + ' · ' + e.persona + ' (' + e.area + ')', h('br'),
+        return h('li', {}, h('strong', {}, nombreEstado(e.estado)), ' · ' + fecha(e.fecha) + ' · ' + e.persona + ' (' + e.area + ')', h('br'),
           h('span', {}, e.archivos || (e.tipo === 'Enlace' ? 'Pasó un enlace' : 'Confirmó que lo publicado sigue vigente')),
           e.comentario && [h('br'), h('span', {}, 'Comentario: ' + e.comentario)],
           e.devolucion && h('p', { className: 'aviso' }, h('strong', {}, 'Devolución: '), e.devolucion));
       }))],
-      formulario(a));
+      estado(a, area) === 'Publicado' && !actualizar
+        ? h('button', { className: 'sec', type: 'button', onclick: function () {
+            actualizar = true; pintar(); document.getElementById('a' + a.num).querySelector('form input').focus();
+          } }, 'Actualizar esta información')
+        : formulario(a));
   }
 
   function formulario(a) {
@@ -221,7 +239,7 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
       h('fieldset', {}, h('legend', {}, '¿Qué vas a entregar?'),
         radio('tipo', 'Archivo', 'Un archivo', true, elegirTipo('Archivo')),
         radio('tipo', 'Enlace', 'Un enlace', false, elegirTipo('Enlace')),
-        a.hoy && radio('tipo', 'Sin cambios', 'Nada nuevo: revisé lo publicado y sigue vigente', false, elegirTipo('Sin cambios'))),
+        (a.hoy || a.enlace) && radio('tipo', 'Sin cambios', 'Nada nuevo: revisé lo publicado y sigue vigente', false, elegirTipo('Sin cambios'))),
       pArchivo, pEnlace,
       h('div', { className: 'dos' },
         h('div', { className: 'campo' }, h('label', { className: 'c', htmlFor: 'f-nombre' }, 'Tu nombre'), nombre),
@@ -253,7 +271,7 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
       function mal(m) { enviando = false; boton.disabled = false; boton.textContent = 'Entregar'; fallo(m || 'No se pudo entregar. Probá de nuevo.'); }
       Promise.all(tipo === 'Archivo' ? elegidos.map(leer) : []).then(function (archivos) {
         servidor('entregar', { num: a.num, area: areaElegida, persona: nombre.value, correo: correo.value, tipo: tipo, enlace: enlace.value, comentario: coment.value, archivos: archivos },
-          function (d) { enviando = false; D = d; exito = a.num; pintar(); document.getElementById('a' + a.num).scrollIntoView(); }, mal);
+          function (d) { enviando = false; D = d; exito = a.num; actualizar = false; pintar(); document.getElementById('a' + a.num).scrollIntoView(); }, mal);
       }).catch(function (e) { mal(e.message); });
     }
     return f;

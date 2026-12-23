@@ -16,7 +16,7 @@ test('carga 25 artículos y no confunde 38.1 con 38.10', () => {
   const d = c.obtenerDatos();
   assert.equal(new Set(d.articulos.map(a => a.num)).size, 25);
   ent({ num: '38.10' });
-  assert.equal(art('38.10').estado, 'Recibido'); assert.equal(art('38.1').estado, 'Pendiente');
+  assert.equal(art('38.10').estado, 'Recibido'); assert.equal(art('38.1').entregas.length, 0);
 });
 test('instalar dos veces no pisa nada', () => { ent(); c.instalar(); assert.equal(filas().length, 2); });
 test('guarda el archivo en ronda/artículo, registra y avisa', () => {
@@ -27,8 +27,15 @@ test('guarda el archivo en ronda/artículo, registra y avisa', () => {
   assert.equal(Buffer.from(f.arch[0].bytes).toString(), 'hola');
   assert.equal(c.SIM.correos.length, 1);
 });
-test('38.16 necesita a las dos áreas', () => {
-  ent({ num: '38.16' });
+test('lo que ya está en la web no se pide; lo incompleto sí', () => {
+  assert.equal(art('38.1').estado, 'Publicado'); assert.equal(art('38.16').estado, 'Publicado');
+  assert.equal(art('38.2').estado, 'Incompleto'); assert.equal(art('38.14').estado, 'Pendiente');
+  ent({ num: '38.1', area: 'Secretaría General' }); assert.equal(art('38.1').estado, 'Recibido');
+});
+test('38.16 necesita a las dos áreas si no hay nada publicado', () => {
+  const f = c.SIM.hojas['Artículos'].d.find(r => r[0] === '38.16');
+  ent({ num: '38.16' }); assert.equal(art('38.16').estado, 'Recibido');
+  f[5] = f[6] = '';
   assert.equal(art('38.16').estado, 'Pendiente'); assert.equal(art('38.16').porArea[base.area], 'Recibido');
   ent({ num: '38.16', area: 'Unidad de Comunicación y Difusión' });
   assert.equal(art('38.16').estado, 'Recibido');

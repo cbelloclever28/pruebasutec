@@ -34,7 +34,7 @@ function instalar() {
   const config = libro.insertSheet('Config');
   escribir_(config, 1, [
     ['Ajuste', 'Valor', 'Para qué sirve'],
-    ['Ronda', 'Primera carga', 'Al cambiar este nombre, todos los artículos vuelven a Pendiente. Lo anterior queda guardado.'],
+    ['Ronda', 'Primera carga', 'Al cambiar este nombre, empieza una ronda nueva: se vuelve a pedir lo que no figure como publicado en la hoja Artículos. Lo anterior queda guardado.'],
     ['Fecha límite', '', 'Texto libre que se muestra a las áreas. Ejemplo: viernes 30 de enero'],
     ['Avisar a', Session.getEffectiveUser().getEmail(), 'Correo que recibe un aviso por cada entrega. Vacío = sin avisos.']
   ]);
@@ -74,7 +74,7 @@ function obtenerDatos() {
       num: a.num, titulo: a.titulo, texto: a.texto, areas: a.areas, todas: a.todas,
       hoy: a.hoy, enlace: a.enlace, falta: a.falta,
       estado: estadoArticulo_(a, suyas),
-      porArea: a.areas.reduce(function (o, area) { o[area] = ultimoEstado_(suyas, area); return o; }, {}),
+      porArea: a.areas.reduce(function (o, area) { o[area] = ultimoEstado_(a, suyas, area); return o; }, {}),
       entregas: suyas.map(function (f) {
         return { fecha: f[1], area: f[5], persona: f[6], tipo: f[8], archivos: f[9], comentario: f[11], estado: f[12] || 'Recibido', devolucion: f[13] };
       }).reverse()
@@ -133,7 +133,7 @@ function entregar(e) {
     if (!/^https?:\/\/\S+$/i.test(url)) throw new Error('El enlace tiene que empezar con https://');
     enlaces = [url];
   } else if (e.tipo === 'Sin cambios') {
-    if (!art.hoy) throw new Error('Este artículo todavía no tiene nada publicado: hace falta un archivo o un enlace.');
+    if (!art.hoy && !art.enlace) throw new Error('Este artículo todavía no tiene nada publicado: hace falta un archivo o un enlace.');
   } else {
     throw new Error('Tipo de entrega desconocido.');
   }
@@ -167,18 +167,23 @@ function entregar(e) {
 
 /* ---------- Estados ---------- */
 
-/** Estado de la última entrega de un área (o de cualquiera, si no se indica). */
-function ultimoEstado_(entregas, area) {
-  const f = entregas.filter(function (x) { return !area || x[5] === area; }).pop();
-  return f ? (f[12] || 'Recibido') : 'Pendiente';
+/** Sin entregas en la ronda: lo que ya está en la web no se vuelve a pedir, salvo que tenga algo anotado en «Qué falta». */
+function estadoBase_(art) {
+  if (!art.hoy && !art.enlace) return 'Pendiente';
+  return art.falta ? 'Incompleto' : 'Publicado';
 }
 
+/** Estado de la última entrega de un área (o de cualquiera, si no se indica). */
+function ultimoEstado_(art, entregas, area) {
+  const f = entregas.filter(function (x) { return !area || x[5] === area; }).pop();
+  return f ? (f[12] || 'Recibido') : estadoBase_(art);
+}
+
+/** Si tienen que entregar todas las áreas, manda el estado más atrasado. */
 function estadoArticulo_(art, entregas) {
-  if (!art.todas || art.areas.length < 2) return ultimoEstado_(entregas);
-  const lista = art.areas.map(function (a) { return ultimoEstado_(entregas, a); });
-  if (lista.indexOf('Corregir') >= 0) return 'Corregir';
-  if (lista.indexOf('Pendiente') >= 0) return 'Pendiente';
-  return lista.every(function (s) { return s === 'Publicado'; }) ? 'Publicado' : 'Recibido';
+  if (!art.todas || art.areas.length < 2) return ultimoEstado_(art, entregas);
+  const lista = art.areas.map(function (a) { return ultimoEstado_(art, entregas, a); });
+  return ['Corregir', 'Pendiente', 'Incompleto', 'Recibido', 'Publicado'].filter(function (s) { return lista.indexOf(s) >= 0; })[0];
 }
 
 /* ---------- Planilla y Drive ---------- */
