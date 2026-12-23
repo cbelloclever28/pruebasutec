@@ -92,6 +92,15 @@ function leerFilasSinCasilla_(hoja) {
     .map(function (f, i) { return f[0] && !f[COL_CONFIRMADA - 1] ? i + 2 : 0; }).filter(Boolean);
 }
 
+/** Si no llegan los avisos: ejecutar esta función. Pide los permisos que falten y manda un correo de prueba. */
+function probarAviso() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  const destino = leerConfig_(abrirPlanilla_()).avisar;
+  if (!destino) throw new Error('En la hoja Config, «Avisar a» está vacío. Escribí ahí tu correo y ejecutá de nuevo.');
+  MailApp.sendEmail(destino, 'Prueba de aviso: Transparencia Activa', 'Si te llegó este correo, los avisos funcionan.');
+  console.log('Correo de prueba enviado a: ' + destino + '. Correos que quedan por hoy: ' + MailApp.getRemainingDailyQuota());
+}
+
 /* ---------- Página ---------- */
 
 function doGet() {
@@ -141,7 +150,7 @@ function entregar(e) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw new Error('Revisá el correo: no parece válido.');
 
   const comentario = limpio_(e.comentario, 2000);
-  let nombres = [], enlaces = [], creados = [], enlaceFila = '';
+  let nombres = [], enlaces = [], creados = [], enlaceFila = '', filaNueva = 0;
 
   if (e.tipo === 'Archivo') {
     const archivos = e.archivos || [];
@@ -185,6 +194,7 @@ function entregar(e) {
         Utilities.getUuid().slice(0, 8), Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd HH:mm'), config.ronda,
         art.num, art.titulo, e.area, persona, correo, e.tipo, nombres.join('\n'), enlaces.join('\n'), comentario, 'Enviado', ''
       ]]);
+      filaNueva = fila;
       controles_(hoja, fila);
       SpreadsheetApp.flush();
       enlaceFila = libro.getUrl().split('#')[0] + '#gid=' + hoja.getSheetId() + '&range=A' + fila + ':O' + fila;
@@ -200,7 +210,11 @@ function entregar(e) {
         [art.num + ' - ' + art.titulo, 'Área: ' + e.area, 'Persona: ' + persona + ' (' + correo + ')', 'Tipo: ' + e.tipo,
           nombres.join('\n'), enlaces.join('\n'), comentario && 'Comentario: ' + comentario, 'Confirmar la recepción (última casilla de la fila): ' + enlaceFila]
           .filter(String).join('\n\n'));
-    } catch (err) { console.warn('La entrega quedó registrada, pero falló el aviso: ' + err); }
+    } catch (err) {
+      // La entrega ya está guardada: el error queda como nota en la fila para que no pase inadvertido.
+      console.warn('La entrega quedó registrada, pero falló el aviso: ' + err);
+      libro.getSheetByName('Entregas').getRange(filaNueva, 1).setNote('No se pudo enviar el correo de aviso: ' + err);
+    }
   }
   return obtenerDatos();
 }

@@ -63,6 +63,15 @@ test('tildar la casilla confirma la recepción', () => {
 test('el aviso llega con el enlace a la fila', () => {
   ent(); assert.equal(c.SIM.correos[0][0], 'responsable@example.com'); assert.match(c.SIM.correos[0][2], /#gid=7&range=A2:O2/);
 });
+test('si falla el correo, la entrega queda y el error se ve en la fila', () => {
+  c.SIM.fallaCorreo = true; ent();
+  assert.equal(filas().length, 2); assert.equal(c.SIM.hojas.Entregas.nota[0], 2); assert.match(c.SIM.hojas.Entregas.nota[2], /sin permiso/);
+  assert.throws(() => c.probarAviso(), /sin permiso/);
+});
+test('probarAviso avisa si falta la dirección', () => {
+  c.probarAviso(); assert.equal(c.SIM.correos[0][0], 'responsable@example.com');
+  c.SIM.hojas.Config.d[3][1] = ''; assert.throws(() => c.probarAviso(), /vacío/);
+});
 test('actualizarPlanilla agrega la casilla a entregas viejas y respeta lo ya hecho', () => {
   ent(); ent(); ent();
   filas()[0].length = 14; filas()[1].length = 14; filas()[1][12] = 'Recibido'; filas()[2].length = 14; filas()[2][12] = 'Publicado'; filas()[3][14] = 'TRUE';

@@ -44,3 +44,5 @@ Pegá los cambios y usá **Implementar > Administrar implementaciones > Editar >
 Pruebas: `node --test pruebas/servidor.test.js`. Demo sin Google: `node pruebas/armar-demo.js` genera `demo.html`.
 
 Si la planilla se instaló con una versión anterior, ejecutá una vez la función `actualizarPlanilla`: agrega la casilla de recepción y el 38.16b.
+
+Si no llegan los correos de aviso, ejecutá `probarAviso`: pide los permisos que falten y manda un correo de prueba.

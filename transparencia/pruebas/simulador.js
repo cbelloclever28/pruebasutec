@@ -16,6 +16,7 @@
           getDisplayValues: () => Array.from({ length: nf }, (_, i) => Array.from({ length: nc }, (_, j) => (d[f - 1 + i] || [])[c - 1 + j] || ''))
         };
         ['setFontWeight', 'setBackground', 'setFontColor', 'setWrap', 'setVerticalAlignment', 'setDataValidation', 'clearDataValidations'].forEach(m => R[m] = () => R);
+        R.setNote = x => { H.nota = [f, c, x]; return R; };
         R.insertCheckboxes = () => { d[f - 1][c - 1] = 'FALSO'; return R; };
         return R;
       }
@@ -37,9 +38,9 @@
   g.SpreadsheetApp = { create() { Hoja('Hoja 1'); return libro; }, openById: () => libro, flush() {}, newDataValidation: () => val };
   g.DriveApp = { createFolder: x => raiz = Carpeta(x), getFolderById: () => raiz, getFileById: () => ({ moveTo() {} }) };
   g.Session = { getEffectiveUser: () => ({ getEmail: () => 'responsable@example.com' }), getActiveUser: () => ({ getEmail: () => g.SIM.usuario }) };
-  g.ScriptApp = { getService: () => ({ getUrl: () => 'https://script.example/exec' }) };
+  g.ScriptApp = { AuthMode: {}, requireAllScopes() {}, getService: () => ({ getUrl: () => 'https://script.example/exec' }) };
   g.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
-  g.MailApp = { sendEmail: (...a) => correos.push(a) };
+  g.MailApp = { sendEmail(...a) { if (g.SIM.fallaCorreo) throw new Error('sin permiso'); correos.push(a); }, getRemainingDailyQuota: () => 99 };
   g.Utilities = {
     getUuid: () => 'id' + String(++n).padStart(8, '0'),
     base64Decode: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
