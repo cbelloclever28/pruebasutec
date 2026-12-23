@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_blank">
+<title>Transparencia Activa UTEC</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101014;--text:#1c2027;--muted:#5b6270;--line:#dfe5ed;--alt:#f4f8fb;--blue:#0A7CAC;--deep:#075E82;--purple:#5B2C82;--orange:#B8430A;--green:#1d7a45}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:400 16px/1.5 Poppins,system-ui,sans-serif;color:var(--text);background:#fff}
+h1,h2,h3,p{margin:0}
+h1,h2{color:var(--ink);line-height:1.2;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--deep);overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{background:var(--purple);color:#fff;padding:28px 0}
+header h1{color:#fff;font-size:28px}
+header p{margin-top:6px;max-width:62ch}
+main.wrap{padding-top:32px;padding-bottom:80px}
+h2{font-size:22px}
+.sub{color:var(--muted);margin-top:4px}
+.lista{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--line)}
+.lista>li{border-bottom:1px solid var(--line)}
+.fila{display:flex;align-items:center;gap:16px;width:100%;padding:16px 8px;background:none;border:0;text-align:left;cursor:pointer}
+.fila:hover{background:var(--alt)}
+.fila .t{flex:1;font-weight:600;min-width:0}
+.fila .t small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.fila .n{flex:none;width:52px;color:var(--purple);font-weight:600;font-variant-numeric:tabular-nums}
+.cuenta{color:var(--muted);font-size:14px;white-space:nowrap}
+.estado{flex:none;font-size:14px;font-weight:600;padding:2px 10px;border-radius:6px;border:1px solid}
+.Pendiente{color:var(--muted)}.Recibido{color:var(--deep)}.Corregir{color:var(--orange)}.Publicado{color:var(--green)}
+.barra{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:20px}
+.link{background:none;border:0;padding:4px 0;color:var(--deep);text-decoration:underline;cursor:pointer}
+.det{padding:4px 8px 28px 76px}
+.det h3{font-size:15px;color:var(--ink);margin-top:18px}
+.norma{color:var(--muted);font-size:15px;max-width:68ch}
+.aviso{margin-top:16px;padding:12px 16px;background:#fff4ec;border-radius:8px;color:#6b2a08}
+.ok{background:#eaf6ef;color:#14542f}
+.prev{margin:6px 0 0;padding:0;list-style:none;font-size:15px}
+.prev li+li{margin-top:8px}
+.prev span{white-space:pre-line;overflow-wrap:anywhere}
+form{margin-top:22px;padding:20px;background:var(--alt);border-radius:12px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bottom:6px}
+.op{display:flex;gap:10px;padding:5px 0;cursor:pointer}
+.op input{accent-color:var(--purple);width:18px;height:18px;margin:3px 0 0;flex:none}
+.campo{margin-bottom:16px}
+.campo input[type=text],.campo input[type=email],.campo input[type=url],textarea{width:100%;padding:10px 12px;border:1px solid #8a93a3;border-radius:8px;background:#fff}
+.campo small{color:var(--muted);font-size:14px;display:block;margin-top:4px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.soltar{display:block;border:2px dashed #8a93a3;border-radius:8px;background:#fff;padding:22px 16px;text-align:center;cursor:pointer}
+.soltar.sobre{border-color:var(--purple);background:#f7f1fb}
+.soltar:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.soltar input{position:absolute;opacity:0;width:1px;height:1px}
+.elegidos{list-style:none;padding:0;margin:8px 0 0;font-size:15px}
+.elegidos li{display:flex;gap:12px;justify-content:space-between;overflow-wrap:anywhere}
+.enviar{background:var(--purple);color:#fff;border:0;border-radius:8px;padding:12px 24px;font-weight:600;cursor:pointer}
+.enviar:hover{background:#3E1D5B}.enviar:disabled{opacity:.6;cursor:wait}
+.error{color:#a3210f;font-weight:500;margin-bottom:12px}
+@media(max-width:600px){.det{padding-left:0;padding-right:0}.dos{grid-template-columns:1fr}.fila{flex-wrap:wrap;gap:4px 12px;padding:14px 0}.fila .n{width:44px}.fila .t{flex:1 1 60%}.fila .estado,.fila .cuenta{margin-left:56px}.areas .cuenta{margin-left:0}form{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Transparencia Activa UTEC</h1>
+  <p id="bajada">Entregá acá la información que tu área tiene que publicar por ley.</p>
+</div></header>
+<main class="wrap" id="app" aria-live="polite"><p>Cargando…</p></main>
+
+<script>
+(function () {
+  var D, area = null, abierto = null, exito = null, enviando = false;
+  var app = document.getElementById('app');
+  var TODAS = 'Todos los artículos', SIN = 'Sin asignar';
+
+  // Crea elementos usando siempre texto plano: nada de lo que escribe la gente se interpreta como HTML.
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), props[k]);
+      else if (k in el && k !== 'list') el[k] = props[k];
+      else el.setAttribute(k, props[k]);
+    });
+    [].slice.call(arguments, 2).flat().forEach(function (c) { if (c != null && c !== false && c !== '') el.append(c); });
+    return el;
+  }
+  function servidor(fn, arg, ok, mal) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { mal(String(e.message || e).replace(/^(Error: )+/, '')); });
+    arg === undefined ? r[fn]() : r[fn](arg);
+  }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem('ta_' + k) || ''; localStorage.setItem('ta_' + k, v); } catch (e) { return ''; } }
+  function fecha(s) { var m = /^(\d+)-(\d+)-(\d+) (.*)$/.exec(s); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] : s; }
+
+  function areas() {
+    var v = [];
+    D.articulos.forEach(function (a) { a.areas.forEach(function (x) { if (v.indexOf(x) < 0) v.push(x); }); });
+    return v.sort(function (a, b) { return a.localeCompare(b, 'es'); });
+  }
+  function deArea(x) { return x === TODAS ? D.articulos : D.articulos.filter(function (a) { return a.areas.indexOf(x) >= 0; }); }
+  function estado(a, x) { return a.todas && x !== TODAS ? a.porArea[x] : a.estado; }
+  function resumen(x) {
+    var l = deArea(x), n = l.filter(function (a) { var s = estado(a, x); return s === 'Recibido' || s === 'Publicado'; }).length;
+    return n + ' de ' + l.length + (l.length === 1 ? ' entregado' : ' entregados');
+  }
+
+  function pintar() {
+    document.getElementById('bajada').textContent = 'Entregá acá la información que tu área tiene que publicar por ley.' + (D.limite ? ' Fecha límite: ' + D.limite + '.' : '');
+    app.replaceChildren.apply(app, area ? vistaArea() : vistaInicio());
+  }
+
+  function vistaInicio() {
+    return [
+      h('h2', {}, '¿De qué área sos?'),
+      h('p', { className: 'sub' }, D.ronda),
+      h('ul', { className: 'lista areas' }, areas().concat(TODAS).map(function (x) {
+        return h('li', {}, h('button', { className: 'fila', type: 'button', onclick: function () { ir(x); } },
+          h('span', { className: 't' }, x), h('span', { className: 'cuenta' }, resumen(x))));
+      }))
+    ];
+  }
+
+  function ir(x) { area = x; abierto = exito = null; pintar(); window.scrollTo(0, 0); }
+
+  function vistaArea() {
+    var copiar = area !== TODAS && D.url && h('button', { className: 'link', type: 'button', onclick: function () {
+      var t = h('textarea', { value: D.url + '?area=' + encodeURIComponent(area) });
+      document.body.append(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove(); copiar.textContent = ok ? 'Enlace copiado' : 'No se pudo copiar';
+    } }, 'Copiar enlace de esta área');
+    return [
+      h('div', { className: 'barra' }, h('button', { className: 'link', type: 'button', onclick: function () { ir(null); } }, 'Cambiar de área'), copiar),
+      h('h2', {}, area), h('p', { className: 'sub' }, D.ronda + ': ' + resumen(area)),
+      h('ul', { className: 'lista' }, deArea(area).map(item))
+    ];
+  }
+
+  function item(a) {
+    var s = estado(a, area), es = abierto === a.num;
+    return h('li', { id: 'a' + a.num },
+      h('button', { className: 'fila', type: 'button', 'aria-expanded': String(es), onclick: function () {
+        if (enviando) return;
+        abierto = es ? null : a.num; exito = null; pintar();
+        var b = document.getElementById('a' + a.num).querySelector('button'); b.focus({ preventScroll: true });
+        b.scrollIntoView({ block: 'nearest' });
+      } },
+        h('span', { className: 'n' }, a.num),
+        h('span', { className: 't' }, a.titulo, area === TODAS && h('small', {}, a.areas.join(a.todas ? ' y ' : ' o ') || 'Sin área asignada')),
+        h('span', { className: 'estado ' + s }, s)),
+      es && detalle(a));
+  }
+
+  function detalle(a) {
+    var otras = a.areas.filter(function (x) { return x !== area; });
+    return h('div', { className: 'det' },
+      exito === a.num && h('p', { className: 'aviso ok', role: 'status' }, 'Entrega recibida. Si te equivocaste, volvé a entregar: vale la última.'),
+      h('h3', {}, 'Qué pide la norma'), h('p', { className: 'norma' }, a.texto),
+      h('h3', {}, 'Qué hay publicado hoy'),
+      h('p', {}, a.enlace ? h('a', { href: a.enlace, rel: 'noopener' }, a.hoy || a.enlace) : (a.hoy || 'Nada todavía.')),
+      a.falta && h('p', { className: 'aviso' }, h('strong', {}, 'Observación: '), a.falta),
+      area !== TODAS && otras.length > 0 && h('p', { className: 'aviso' }, a.todas
+        ? 'También tiene que entregar su parte: ' + otras.join(', ') + '.'
+        : 'Responsabilidad compartida con ' + otras.join(', ') + '. Alcanza con que entregue una de las áreas: coordinen antes.'),
+      a.entregas.length > 0 && [h('h3', {}, 'Entregas de esta ronda'), h('ul', { className: 'prev' }, a.entregas.map(function (e) {
+        return h('li', {}, h('strong', {}, e.estado), ' · ' + fecha(e.fecha) + ' · ' + e.persona + ' (' + e.area + ')', h('br'),
+          h('span', {}, e.archivos || (e.tipo === 'Enlace' ? 'Pasó un enlace' : 'Confirmó que lo publicado sigue vigente')),
+          e.comentario && [h('br'), h('span', {}, 'Comentario: ' + e.comentario)],
+          e.devolucion && h('p', { className: 'aviso' }, h('strong', {}, 'Devolución: '), e.devolucion));
+      }))],
+      formulario(a));
+  }
+
+  function formulario(a) {
+    var elegidos = [], tipo = 'Archivo';
+    var opcionesArea = a.areas.length ? a.areas : [SIN];
+    var error = h('p', { className: 'error', role: 'alert', hidden: true });
+    var lista = h('ul', { className: 'elegidos' });
+    var input = h('input', { type: 'file', multiple: true, accept: D.extensiones.map(function (x) { return '.' + x; }).join(','), onchange: function () { sumar(input.files); input.value = ''; } });
+    var soltar = h('label', { className: 'soltar',
+      ondragover: function (e) { e.preventDefault(); soltar.classList.add('sobre'); },
+      ondragleave: function () { soltar.classList.remove('sobre'); },
+      ondrop: function (e) { e.preventDefault(); soltar.classList.remove('sobre'); sumar(e.dataTransfer.files); }
+    }, input, h('strong', {}, 'Elegí los archivos'), ' o arrastralos acá');
+    var pArchivo = h('div', { className: 'campo' }, soltar, lista,
+      h('small', {}, 'Hasta ' + D.maxMb + ' MB en total. Si son datos o listados, mejor Excel o CSV que un PDF escaneado.'));
+    var enlace = h('input', { type: 'url', id: 'f-enlace', placeholder: 'https://' });
+    var pEnlace = h('div', { className: 'campo', hidden: true }, h('label', { className: 'c', htmlFor: 'f-enlace' }, 'Enlace'), enlace,
+      h('small', {}, 'Si es de Drive, revisá que quien publica tenga permiso para abrirlo.'));
+    var nombre = h('input', { type: 'text', id: 'f-nombre', autocomplete: 'name', value: guardado('nombre') });
+    var correo = h('input', { type: 'email', id: 'f-correo', autocomplete: 'email', value: D.correo || guardado('correo'), readOnly: !!D.correo });
+    var coment = h('textarea', { id: 'f-coment', rows: 2 });
+    var boton = h('button', { className: 'enviar', type: 'submit' }, 'Entregar');
+
+    function fallo(m) { error.textContent = m; error.hidden = !m; }
+    function sumar(fs) {
+      fallo('');
+      [].slice.call(fs).forEach(function (f) {
+        if (D.extensiones.indexOf(f.name.split('.').pop().toLowerCase()) < 0) return fallo('No se acepta el formato de «' + f.name + '».');
+        elegidos.push(f);
+      });
+      verLista();
+    }
+    function verLista() {
+      lista.replaceChildren.apply(lista, elegidos.map(function (f, i) {
+        return h('li', {}, f.name + ' (' + (f.size / 1048576).toFixed(1).replace('.', ',') + ' MB)',
+          h('button', { className: 'link', type: 'button', 'aria-label': 'Quitar ' + f.name, onclick: function () { elegidos.splice(i, 1); verLista(); } }, 'Quitar'));
+      }));
+    }
+    function radio(grupo, valor, texto, activo, alElegir) {
+      return h('label', { className: 'op' }, h('input', { type: 'radio', name: grupo, value: valor, checked: activo, onchange: alElegir }), h('span', {}, texto));
+    }
+    function elegirTipo(t) { return function () { tipo = t; pArchivo.hidden = t !== 'Archivo'; pEnlace.hidden = t !== 'Enlace'; fallo(''); }; }
+
+    var areaElegida = area !== TODAS ? area : opcionesArea.length === 1 ? opcionesArea[0] : null;
+    var f = h('form', { noValidate: true, onsubmit: enviar },
+      !areaElegida && h('fieldset', {}, h('legend', {}, '¿Qué área entrega?'), opcionesArea.map(function (x) { return radio('area', x, x, false, function () { areaElegida = x; }); })),
+      h('fieldset', {}, h('legend', {}, '¿Qué vas a entregar?'),
+        radio('tipo', 'Archivo', 'Un archivo', true, elegirTipo('Archivo')),
+        radio('tipo', 'Enlace', 'Un enlace', false, elegirTipo('Enlace')),
+        a.hoy && radio('tipo', 'Sin cambios', 'Nada nuevo: revisé lo publicado y sigue vigente', false, elegirTipo('Sin cambios'))),
+      pArchivo, pEnlace,
+      h('div', { className: 'dos' },
+        h('div', { className: 'campo' }, h('label', { className: 'c', htmlFor: 'f-nombre' }, 'Tu nombre'), nombre),
+        h('div', { className: 'campo' }, h('label', { className: 'c', htmlFor: 'f-correo' }, 'Tu correo'), correo)),
+      h('div', { className: 'campo' }, h('label', { className: 'c', htmlFor: 'f-coment' }, 'Comentario (opcional)'), coment),
+      h('p', { className: 'sub', style: 'margin-bottom:16px;font-size:14px' }, 'Esto se va a publicar en la web. Antes de entregar, quitá los datos personales que no corresponda publicar: cédulas, domicilios particulares, teléfonos personales.'),
+      error, boton);
+
+    function leer(file) {
+      return new Promise(function (ok, mal) {
+        var r = new FileReader();
+        r.onload = function () { ok({ nombre: file.name, tipo: file.type, base64: r.result.split(',')[1] || '' }); };
+        r.onerror = function () { mal(new Error('No se pudo leer «' + file.name + '».')); };
+        r.readAsDataURL(file);
+      });
+    }
+    function enviar(ev) {
+      ev.preventDefault();
+      if (enviando) return;
+      fallo('');
+      if (!areaElegida) return fallo('Elegí qué área entrega.');
+      if (tipo === 'Archivo' && !elegidos.length) return fallo('Elegí al menos un archivo.');
+      if (tipo === 'Archivo' && elegidos.reduce(function (t, x) { return t + x.size; }, 0) > D.maxMb * 1048576) return fallo('Los archivos superan ' + D.maxMb + ' MB en total. Subilos a Drive y entregá el enlace.');
+      if (tipo === 'Enlace' && !/^https?:\/\/\S+$/i.test(enlace.value.trim())) return fallo('El enlace tiene que empezar con https://');
+      if (!nombre.value.trim()) return fallo('Falta tu nombre.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.value.trim())) return fallo('Revisá el correo: no parece válido.');
+      guardado('nombre', nombre.value.trim()); guardado('correo', correo.value.trim());
+      enviando = true; boton.disabled = true; boton.textContent = 'Subiendo, no cierres la página…';
+      function mal(m) { enviando = false; boton.disabled = false; boton.textContent = 'Entregar'; fallo(m || 'No se pudo entregar. Probá de nuevo.'); }
+      Promise.all(tipo === 'Archivo' ? elegidos.map(leer) : []).then(function (archivos) {
+        servidor('entregar', { num: a.num, area: areaElegida, persona: nombre.value, correo: correo.value, tipo: tipo, enlace: enlace.value, comentario: coment.value, archivos: archivos },
+          function (d) { enviando = false; D = d; exito = a.num; pintar(); document.getElementById('a' + a.num).scrollIntoView(); }, mal);
+      }).catch(function (e) { mal(e.message); });
+    }
+    return f;
+  }
+
+  window.addEventListener('beforeunload', function (e) { if (enviando) e.preventDefault(); });
+
+  servidor('obtenerDatos', undefined, function (d) {
+    D = d;
+    google.script.url.getLocation(function (l) {
+      var x = l.parameter.area; if (x && areas().indexOf(x) >= 0) area = x;
+      pintar();
+    });
+  }, function (m) { app.replaceChildren(h('p', { className: 'error' }, 'No se pudo cargar: ' + m), h('p', {}, 'Recargá la página. Si sigue igual, avisale a Comunicación.')); });
+})();
+</script>
+</body>
+</html>
