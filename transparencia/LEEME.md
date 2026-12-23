@@ -42,3 +42,5 @@ No cambies el nombre de las hojas ni el orden de las columnas.
 Pegá los cambios y usá **Implementar > Administrar implementaciones > Editar > Nueva versión**. Así se mantiene la misma URL.
 
 Pruebas: `node --test pruebas/servidor.test.js`. Demo sin Google: `node pruebas/armar-demo.js` genera `demo.html`.
+
+Si la planilla se instaló antes de separar las Memorias anuales (38.16b), ejecutá una vez la función `actualizarPlanilla`.

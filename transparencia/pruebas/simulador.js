@@ -7,7 +7,7 @@
     const H = {
       d, setName(x) { delete hojas[nombre]; nombre = x; hojas[x] = H; return H; },
       getLastRow: () => d.length, getLastColumn: () => Math.max(0, ...d.map(r => r.length)), getMaxRows: () => max, getMaxColumns: () => 26,
-      insertRowsAfter(_, k) { max += k; }, setFrozenRows: () => H, setColumnWidth: () => H,
+      insertRowsAfter(_, k) { max += k; }, insertRowAfter(f) { max++; d.splice(f, 0, []); }, setFrozenRows: () => H, setColumnWidth: () => H,
       getRange(f, c, nf = 1, nc = 1) {
         if (f + nf - 1 > max) throw new Error('Fuera de rango');
         const R = {

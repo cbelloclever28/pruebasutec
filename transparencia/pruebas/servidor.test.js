@@ -12,9 +12,9 @@ beforeEach(() => {
   vm.runInContext(leer('simulador.js') + '\n' + leer('../Codigo.gs'), c); c.instalar();
 });
 
-test('carga 25 artículos y no confunde 38.1 con 38.10', () => {
+test('carga 26 filas y no confunde 38.1 con 38.10', () => {
   const d = c.obtenerDatos();
-  assert.equal(new Set(d.articulos.map(a => a.num)).size, 25);
+  assert.equal(new Set(d.articulos.map(a => a.num)).size, 26);
   ent({ num: '38.10' });
   assert.equal(art('38.10').estado, 'Recibido'); assert.equal(art('38.1').entregas.length, 0);
 });
@@ -32,13 +32,19 @@ test('lo que ya está en la web no se pide; lo incompleto sí', () => {
   assert.equal(art('38.2').estado, 'Incompleto'); assert.equal(art('38.14').estado, 'Pendiente');
   ent({ num: '38.1', area: 'Secretaría General' }); assert.equal(art('38.1').estado, 'Recibido');
 });
-test('38.16 necesita a las dos áreas si no hay nada publicado', () => {
-  const f = c.SIM.hojas['Artículos'].d.find(r => r[0] === '38.16');
-  ent({ num: '38.16' }); assert.equal(art('38.16').estado, 'Incompleto');
-  f[5] = f[6] = '';
-  assert.equal(art('38.16').estado, 'Pendiente'); assert.equal(art('38.16').porArea[base.area], 'Recibido');
-  ent({ num: '38.16', area: 'Unidad de Comunicación y Difusión' });
-  assert.equal(art('38.16').estado, 'Recibido');
+test('con «todas» tienen que entregar las dos áreas', () => {
+  const f = c.SIM.hojas['Artículos'].d.find(r => r[0] === '38.10'), otra = 'Centro de Desarrollo de Personas';
+  f[4] = 'todas'; ent({ num: '38.10' });
+  assert.equal(art('38.10').estado, 'Pendiente'); assert.equal(art('38.10').porArea[base.area], 'Recibido');
+  ent({ num: '38.10', area: otra }); assert.equal(art('38.10').estado, 'Recibido');
+});
+test('actualizarPlanilla corrige una instalación vieja, sin duplicar ni tocar el resto', () => {
+  const d = c.SIM.hojas['Artículos'].d, i = d.findIndex(r => r[0] === '38.16'), nueva = JSON.stringify(d);
+  ent();
+  d.splice(i + 1, 1); d[i][3] = 'Unidad de Comunicación y Difusión; Dirección de Servicios Corporativos'; d[i][4] = 'todas'; d[i][7] = '';
+  c.actualizarPlanilla(); assert.equal(JSON.stringify(d), nueva);
+  c.actualizarPlanilla(); assert.equal(JSON.stringify(d), nueva);
+  assert.equal(filas().length, 2); assert.equal(art('38.16').estado, 'Incompleto'); assert.equal(art('38.16b').estado, 'Publicado');
 });
 test('estado y devolución salen de la planilla; reentregar vuelve a Recibido', () => {
   ent(); filas()[1][12] = 'Corregir'; filas()[1][13] = 'Falta 2025';
