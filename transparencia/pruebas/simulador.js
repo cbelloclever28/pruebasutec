@@ -4,7 +4,7 @@
   const conv = (v, f) => f !== '@' && /^\d+\.\d+$/.test(v) ? String(Number(v)) : String(v); // como Sheets: 38.10 -> 38.1
   function Hoja(nombre) {
     const d = [], fmt = {}; let max = 1000;
-    const H = {
+    const H = { getSheetId: () => 7,
       d, setName(x) { delete hojas[nombre]; nombre = x; hojas[x] = H; return H; },
       getLastRow: () => d.length, getLastColumn: () => Math.max(0, ...d.map(r => r.length)), getMaxRows: () => max, getMaxColumns: () => 26,
       insertRowsAfter(_, k) { max += k; }, insertRowAfter(f) { max++; d.splice(f, 0, []); }, setFrozenRows: () => H, setColumnWidth: () => H,
@@ -15,7 +15,8 @@
           setValues(v) { v.forEach((r, i) => { d[f - 1 + i] = d[f - 1 + i] || []; r.forEach((x, j) => { if (/^=/.test(x)) throw new Error('Se ejecutaría como fórmula: ' + x); d[f - 1 + i][c - 1 + j] = conv(x, fmt[(f + i) + ',' + (c + j)]); }); }); return R; },
           getDisplayValues: () => Array.from({ length: nf }, (_, i) => Array.from({ length: nc }, (_, j) => (d[f - 1 + i] || [])[c - 1 + j] || ''))
         };
-        ['setFontWeight', 'setBackground', 'setFontColor', 'setWrap', 'setVerticalAlignment', 'setDataValidation'].forEach(m => R[m] = () => R);
+        ['setFontWeight', 'setBackground', 'setFontColor', 'setWrap', 'setVerticalAlignment', 'setDataValidation', 'clearDataValidations'].forEach(m => R[m] = () => R);
+        R.insertCheckboxes = () => { d[f - 1][c - 1] = 'FALSO'; return R; };
         return R;
       }
     };

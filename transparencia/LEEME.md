@@ -25,7 +25,7 @@ Todo se hace en la planilla **Transparencia Activa UTEC - Control**. No la compa
 
 | Hoja | Para qué |
 |---|---|
-| Entregas | Una fila por entrega, con enlace a los archivos. Cambiá **Estado** a `Corregir` o `Publicado`. Lo que escribas en **Devolución** lo ve el área en la página; no le llega por correo. |
+| Entregas | Una fila por entrega, con enlace a los archivos. Tildá **Recepción confirmada** (última columna) y el área ve «Recibido». Cambiá **Estado** a `Corregir` o `Publicado`. Lo que escribas en **Devolución** lo ve el área en la página; no le llega por correo. |
 | Artículos | Títulos, responsables, qué hay publicado y observaciones. Los cambios se ven al recargar la página. |
 | Config | Nombre de la ronda, fecha límite y correo que recibe los avisos. |
 
@@ -43,4 +43,4 @@ Pegá los cambios y usá **Implementar > Administrar implementaciones > Editar >
 
 Pruebas: `node --test pruebas/servidor.test.js`. Demo sin Google: `node pruebas/armar-demo.js` genera `demo.html`.
 
-Si la planilla se instaló antes de separar las Memorias anuales (38.16b), ejecutá una vez la función `actualizarPlanilla`.
+Si la planilla se instaló con una versión anterior, ejecutá una vez la función `actualizarPlanilla`: agrega la casilla de recepción y el 38.16b.

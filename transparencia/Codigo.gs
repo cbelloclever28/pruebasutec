@@ -10,10 +10,11 @@ const ZONA = 'America/Montevideo';
 const SIN_AREA = 'Sin asignar';
 const MAX_MB = 25;
 const EXTENSIONES = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ods', 'odt', 'ppt', 'pptx', 'txt', 'json', 'png', 'jpg', 'jpeg', 'zip'];
-const ESTADOS = ['Recibido', 'Corregir', 'Publicado'];
+const ESTADOS = ['Enviado', 'Corregir', 'Publicado'];
 
 const COL_ARTICULOS = ['Art.', 'Título corto', 'Texto de la norma', 'Áreas responsables (separadas por ;)', 'Entrega de (una / todas)', 'Publicado hoy', 'Enlace actual', 'Qué falta', 'Nota interna (no se muestra)'];
-const COL_ENTREGAS = ['ID', 'Fecha', 'Ronda', 'Art.', 'Título', 'Área', 'Persona', 'Correo', 'Tipo', 'Archivos', 'Enlaces', 'Comentario', 'Estado', 'Devolución para el área'];
+const COL_ENTREGAS = ['ID', 'Fecha', 'Ronda', 'Art.', 'Título', 'Área', 'Persona', 'Correo', 'Tipo', 'Archivos', 'Enlaces', 'Comentario', 'Estado', 'Devolución para el área', 'Recepción confirmada'];
+const COL_CONFIRMADA = COL_ENTREGAS.length;
 
 /* ---------- Instalación ---------- */
 
@@ -54,10 +55,20 @@ function instalar() {
 }
 
 /**
- * Para una planilla ya instalada: ejecutar una vez. Actualiza el 38.16 y agrega el 38.16b
- * (Memorias anuales). No toca los demás artículos ni las entregas.
+ * Para una planilla ya instalada: ejecutar una vez. Agrega la casilla de recepción en Entregas
+ * y separa el 38.16b (Memorias anuales) si todavía no está. Se puede repetir sin riesgo.
  */
 function actualizarPlanilla() {
+  const entregas = abrirPlanilla_().getSheetByName('Entregas');
+  escribir_(entregas, 1, [COL_ENTREGAS]);
+  entregas.getRange(1, COL_CONFIRMADA).setFontWeight('bold').setBackground('#5B2C82').setFontColor('#ffffff').setWrap(true);
+  leerFilasSinCasilla_(entregas).forEach(function (fila) {
+    if (entregas.getRange(fila, 13).getDisplayValues()[0][0] === 'Recibido') {
+      entregas.getRange(fila, 13).clearDataValidations().setValues([['Enviado']]);
+    }
+    controles_(entregas, fila);
+  });
+
   const hoja = abrirPlanilla_().getSheetByName('Artículos');
   const inicial = function (num) { return ARTICULOS_INICIALES.filter(function (a) { return a[0] === num; })[0]; };
   const filaDe = function (num) {
@@ -66,12 +77,19 @@ function actualizarPlanilla() {
   };
   const fila = filaDe('38.16');
   if (!fila) throw new Error('No encontré la fila 38.16 en la hoja Artículos.');
-  escribir_(hoja, fila, [inicial('38.16')]);
   if (!filaDe('38.16b')) {
+    escribir_(hoja, fila, [inicial('38.16')]);
     hoja.insertRowAfter(fila);
     escribir_(hoja, fila + 1, [inicial('38.16b')]);
   }
-  console.log('Listo: 38.16 y 38.16b actualizados.');
+  console.log('Listo: planilla actualizada.');
+}
+
+function leerFilasSinCasilla_(hoja) {
+  const n = hoja.getLastRow() - 1;
+  if (n < 1) return [];
+  return hoja.getRange(2, 1, n, COL_CONFIRMADA).getDisplayValues()
+    .map(function (f, i) { return f[0] && !f[COL_CONFIRMADA - 1] ? i + 2 : 0; }).filter(Boolean);
 }
 
 /* ---------- Página ---------- */
@@ -97,7 +115,7 @@ function obtenerDatos() {
       estado: estadoArticulo_(a, suyas),
       porArea: a.areas.reduce(function (o, area) { o[area] = ultimoEstado_(a, suyas, area); return o; }, {}),
       entregas: suyas.map(function (f) {
-        return { fecha: f[1], area: f[5], persona: f[6], tipo: f[8], archivos: f[9], comentario: f[11], estado: f[12] || 'Recibido', devolucion: f[13] };
+        return { fecha: f[1], area: f[5], persona: f[6], tipo: f[8], archivos: f[9], comentario: f[11], estado: estadoEntrega_(f), confirmada: confirmada_(f), devolucion: f[13] };
       }).reverse()
     };
   });
@@ -123,7 +141,7 @@ function entregar(e) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw new Error('Revisá el correo: no parece válido.');
 
   const comentario = limpio_(e.comentario, 2000);
-  let nombres = [], enlaces = [], creados = [];
+  let nombres = [], enlaces = [], creados = [], enlaceFila = '';
 
   if (e.tipo === 'Archivo') {
     const archivos = e.archivos || [];
@@ -165,10 +183,11 @@ function entregar(e) {
       const fila = hoja.getLastRow() + 1;
       escribir_(hoja, fila, [[
         Utilities.getUuid().slice(0, 8), Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd HH:mm'), config.ronda,
-        art.num, art.titulo, e.area, persona, correo, e.tipo, nombres.join('\n'), enlaces.join('\n'), comentario, 'Recibido', ''
+        art.num, art.titulo, e.area, persona, correo, e.tipo, nombres.join('\n'), enlaces.join('\n'), comentario, 'Enviado', ''
       ]]);
-      hoja.getRange(fila, 13).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS, true).setAllowInvalid(false).build());
+      controles_(hoja, fila);
       SpreadsheetApp.flush();
+      enlaceFila = libro.getUrl().split('#')[0] + '#gid=' + hoja.getSheetId() + '&range=A' + fila + ':O' + fila;
     });
   } catch (err) {
     creados.forEach(function (f) { f.setTrashed(true); });
@@ -179,8 +198,8 @@ function entregar(e) {
     try {
       MailApp.sendEmail(config.avisar, 'Transparencia ' + art.num + ': entrega de ' + e.area,
         [art.num + ' - ' + art.titulo, 'Área: ' + e.area, 'Persona: ' + persona + ' (' + correo + ')', 'Tipo: ' + e.tipo,
-          nombres.join('\n'), enlaces.join('\n'), comentario && 'Comentario: ' + comentario, '', 'Planilla: ' + libro.getUrl()]
-          .filter(function (l) { return l !== '' && l !== undefined; }).join('\n'));
+          nombres.join('\n'), enlaces.join('\n'), comentario && 'Comentario: ' + comentario, 'Confirmar la recepción (última casilla de la fila): ' + enlaceFila]
+          .filter(String).join('\n\n'));
     } catch (err) { console.warn('La entrega quedó registrada, pero falló el aviso: ' + err); }
   }
   return obtenerDatos();
@@ -197,14 +216,28 @@ function estadoBase_(art) {
 /** Estado de la última entrega de un área (o de cualquiera, si no se indica). */
 function ultimoEstado_(art, entregas, area) {
   const f = entregas.filter(function (x) { return !area || x[5] === area; }).pop();
-  return f ? (f[12] || 'Recibido') : estadoBase_(art);
+  return f ? estadoEntrega_(f) : estadoBase_(art);
+}
+
+/** «Corregir» y «Publicado» se eligen en Estado; «Recibido» sale de tildar la casilla. */
+function estadoEntrega_(f) {
+  if (f[12] === 'Corregir' || f[12] === 'Publicado') return f[12];
+  return confirmada_(f) ? 'Recibido' : 'Enviado';
+}
+
+function confirmada_(f) { return /^(true|verdadero)$/i.test(f[COL_CONFIRMADA - 1]); }
+
+/** Desplegable de Estado y casilla de recepción. */
+function controles_(hoja, fila) {
+  hoja.getRange(fila, 13).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS, true).setAllowInvalid(false).build());
+  hoja.getRange(fila, COL_CONFIRMADA).insertCheckboxes();
 }
 
 /** Si tienen que entregar todas las áreas, manda el estado más atrasado. */
 function estadoArticulo_(art, entregas) {
   if (!art.todas || art.areas.length < 2) return ultimoEstado_(art, entregas);
   const lista = art.areas.map(function (a) { return ultimoEstado_(art, entregas, a); });
-  return ['Corregir', 'Pendiente', 'Incompleto', 'Recibido', 'Publicado'].filter(function (s) { return lista.indexOf(s) >= 0; })[0];
+  return ['Corregir', 'Pendiente', 'Incompleto', 'Enviado', 'Recibido', 'Publicado'].filter(function (s) { return lista.indexOf(s) >= 0; })[0];
 }
 
 /* ---------- Planilla y Drive ---------- */

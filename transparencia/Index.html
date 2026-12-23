@@ -32,7 +32,7 @@ h2{font-size:22px}
 .fila .n{flex:none;width:58px;color:var(--purple);font-weight:600;font-variant-numeric:tabular-nums}
 .cuenta{color:var(--muted);font-size:14px;white-space:nowrap}
 .estado{flex:none;font-size:14px;font-weight:600;padding:2px 10px;border-radius:6px;border:1px solid}
-.Pendiente,.Incompleto{color:var(--orange)}.Recibido{color:var(--deep)}.Corregir{color:var(--orange)}.Publicado{color:var(--green)}
+.Pendiente,.Incompleto{color:var(--orange)}.Enviado{color:var(--purple)}.Recibido{color:var(--deep)}.Corregir{color:var(--orange)}.Publicado{color:var(--green)}
 .grupo{font-size:17px;margin-top:32px;color:var(--ink)}
 .grupo+.sub{font-size:15px}
 .grupo~.lista{margin-top:12px}
@@ -147,7 +147,7 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
       h('h2', {}, area), h('p', { className: 'sub' }, D.ronda + ': ' + resumen(area).toLowerCase())
     ].concat(
       grupo('Falta entregar', 'Esto es lo que necesitamos.', deArea(area).filter(function (a) { return falta(a, area); })),
-      grupo('Entregado, en revisión', 'No tenés que hacer nada más por ahora.', deArea(area).filter(function (a) { return estado(a, area) === 'Recibido'; })),
+      grupo('Ya lo entregaste', '«Enviado» quiere decir que se subió bien. Cambia a «Recibido» cuando Comunicación confirma que lo tiene.', deArea(area).filter(function (a) { return ['Enviado', 'Recibido'].indexOf(estado(a, area)) >= 0; })),
       grupo('Ya está en la web', 'No hace falta volver a cargarlo. Si algo cambió, podés actualizarlo.', deArea(area).filter(function (a) { return estado(a, area) === 'Publicado'; }))
     );
   }
@@ -171,7 +171,10 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
   function detalle(a) {
     var otras = a.areas.filter(function (x) { return x !== area; });
     return h('div', { className: 'det' },
-      exito === a.num && h('p', { className: 'aviso ok', role: 'status' }, 'Entrega recibida. Si te equivocaste, volvé a entregar: vale la última.'),
+      exito === a.num && h('div', { className: 'aviso ok', role: 'status' },
+        h('strong', {}, a.entregas[0].tipo === 'Archivo' ? '✓ Se subió bien' : '✓ Se envió bien'),
+        a.entregas[0].archivos && h('p', { style: 'white-space:pre-line' }, a.entregas[0].archivos),
+        h('p', {}, 'Ya le avisamos a Comunicación. No tenés que hacer nada más.')),
       h('h3', {}, 'Qué pide la norma'), h('p', { className: 'norma' }, a.texto),
       h('h3', {}, 'Qué hay publicado hoy'),
       h('p', {}, a.enlace ? h('a', { href: a.enlace, rel: 'noopener' }, a.hoy || a.enlace) : (a.hoy || 'Nada todavía.')),
@@ -182,13 +185,14 @@ legend,label.c{font-weight:600;font-size:15px;padding:0;display:block;margin-bot
       a.entregas.length > 0 && [h('h3', {}, 'Entregas de esta ronda'), h('ul', { className: 'prev' }, a.entregas.map(function (e) {
         return h('li', {}, h('strong', {}, nombreEstado(e.estado)), ' · ' + fecha(e.fecha) + ' · ' + e.persona + ' (' + e.area + ')', h('br'),
           h('span', {}, e.archivos || (e.tipo === 'Enlace' ? 'Pasó un enlace' : 'Confirmó que lo publicado sigue vigente')),
+          h('br'), h('span', {}, e.confirmada ? '✓ Recepción confirmada' : e.estado === 'Enviado' ? 'Esperando que Comunicación confirme la recepción' : ''),
           e.comentario && [h('br'), h('span', {}, 'Comentario: ' + e.comentario)],
           e.devolucion && h('p', { className: 'aviso' }, h('strong', {}, 'Devolución: '), e.devolucion));
       }))],
-      estado(a, area) === 'Publicado' && !actualizar
+      ['Enviado', 'Recibido', 'Publicado'].indexOf(estado(a, area)) >= 0 && !actualizar
         ? h('button', { className: 'sec', type: 'button', onclick: function () {
             actualizar = true; pintar(); document.getElementById('a' + a.num).querySelector('form input').focus();
-          } }, 'Actualizar esta información')
+          } }, estado(a, area) === 'Publicado' ? 'Actualizar esta información' : 'Entregar otra vez')
         : formulario(a));
   }
 
